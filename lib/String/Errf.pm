@@ -112,8 +112,8 @@ the prefix followed by a period followed by the precision.
   errf "%{x;.2}f",  { x => 10.1234 }; # returns  "10.12";
   errf "%{x;+.2}f", { x => 10.1234 }; # returns "+10.12";
 
-  errf "%{x;precision=.2}f",          { x => 10.1234 }; # returns  "10.12";
-  errf "%{x;prefix=+;precision=.2}f", { x => 10.1234 }; # returns "+10.12";
+  errf "%{x;precision=2}f",          { x => 10.1234 }; # returns  "10.12";
+  errf "%{x;prefix=+;precision=2}f", { x => 10.1234 }; # returns "+10.12";
 
 =head3 t for time
 
