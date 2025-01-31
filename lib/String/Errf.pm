@@ -103,8 +103,10 @@ The rounding behavior for non-integer values I<is not currently specified>.
 
 The C<f> format code is for numbers with sub-integer precision.  It works just
 like C<i>, but adds a C<precision> argument which specifies how many decimal
-places of precision to display.  The compact argument may be just the prefix or
-the prefix followed by a period followed by the precision.
+places of precision to display.
+
+The compact argument may be just the prefix or the prefix followed by
+a period followed by the precision.
 
   errf "%{x}f",     { x => 10.1234 }; # returns "10";
   errf "%{x;+}f",   { x => 10.1234 }; # returns "+10";
@@ -112,8 +114,17 @@ the prefix followed by a period followed by the precision.
   errf "%{x;.2}f",  { x => 10.1234 }; # returns  "10.12";
   errf "%{x;+.2}f", { x => 10.1234 }; # returns "+10.12";
 
-  errf "%{x;precision=.2}f",          { x => 10.1234 }; # returns  "10.12";
-  errf "%{x;prefix=+;precision=.2}f", { x => 10.1234 }; # returns "+10.12";
+  errf "%{x;precision=2}f",          { x => 10.1234 }; # returns  "10.12";
+  errf "%{x;prefix=+;precision=2}f", { x => 10.1234 }; # returns "+10.12";
+
+The C<notation> argument specifies the notation of the output, and may
+be one of C<fixed>, C<scientific>, or C<flexible> (or a minimal
+leading substring match).  The default is C<fixed>. The notations
+correspond to the L<sprintf> C<%f>, C<%e>, and C<%g> codes, respectively.
+
+  errf "%{x;precision=3;notation=sci}f", { x => 10.1234 }; # returns  "1.012e+01";
+  errf "%{x;precision=3;notation=flex}f", { x => 10.1234 }; # returns  "10.1";
+
 
 =head3 t for time
 
@@ -344,7 +355,7 @@ sub _format_int {
 # Likely float formatting options are:
 #   prefix (+ for positive numbers)
 #   precision
-#
+#   notation  fixed|scientific|flexible (or minimum substring). default is fixed
 # My remarks above for "int" go for floats, too. -- rjbs, 2010-07-30
 sub _format_float {
   my ($self, $value, $rest) = @_;
@@ -359,11 +370,25 @@ sub _format_float {
 
   $arg->{prefix} = '' unless defined $arg->{prefix};
 
-  $value = defined $arg->{precision}
-         ? sprintf("%0.$arg->{precision}f", $value)
-         : $value;
+  $arg->{notation} = 'fixed' unless defined $arg->{notation};
+  my $format =
+      index( 'fixed',      $arg->{notation} ) == 0 ? 'f'
+    : index( 'scientific', $arg->{notation} ) == 0 ? 'e'
+    : index( 'flexible',   $arg->{notation} ) == 0 ? 'g'
+    : Carp::croak("illegal float notation:  $arg->{notation}");
 
-  return $value < 0 ? $value : "$arg->{prefix}$value";
+  # determine whether to apply the prefix. use the unformatted value,
+  # as comparisons after formatting will auto-convert a nicely
+  # formatted scientific notation back to a float.
+
+  my $prefix = $value < 0 ? '' : $arg->{prefix};
+
+  $format = "0.$arg->{precision}$format"
+    if defined $arg->{precision};
+
+  return $format ne 'f'
+    ? sprintf( "$prefix%$format", $value )
+    : $prefix . $value;
 }
 
 sub _format_timestamp {
