@@ -1,6 +1,7 @@
 Release history for {{$dist->name}}
 
 {{$NEXT}}
+        - remove unused Params::Util dependency
 
 0.009     2022-12-31 16:43:32-05:00 America/New_York
         - update packaging and metadata
