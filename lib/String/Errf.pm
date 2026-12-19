@@ -185,7 +185,6 @@ noun orthography.
 
 use Carp ();
 use Time::Piece ();
-use Params::Util ();
 
 use Sub::Exporter -setup => {
   exports => {
